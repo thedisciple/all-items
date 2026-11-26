@@ -1,4 +1,4 @@
-param([ValidateSet('status','stop-app','start-app','switch','stop-sharing','restore-configuration')][string]$Action,[string]$ConfigPath,[string]$Release,[string]$Runtime,[string]$RecoveryXml,[string]$RecoveryHash)
+param([ValidateSet('status','stop-app','start-app','switch','start-sharing','stop-sharing','restore-configuration')][string]$Action,[string]$ConfigPath,[string]$Release,[string]$Runtime,[string]$RecoveryXml,[string]$RecoveryHash)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 $configuration=Get-Content -LiteralPath $ConfigPath -Raw | ConvertFrom-Json
@@ -21,6 +21,7 @@ if($Action -eq 'status'){
 }
 if($Action -eq 'stop-app'){Stop-Service -Name $configuration.appService;(Get-Service -Name $configuration.appService).WaitForStatus('Stopped','00:00:45');exit}
 if($Action -eq 'start-app'){Start-Service -Name $configuration.appService;(Get-Service -Name $configuration.appService).WaitForStatus('Running','00:00:45');exit}
+if($Action -eq 'start-sharing'){Start-Service -Name $configuration.caddyService;(Get-Service -Name $configuration.caddyService).WaitForStatus('Running','00:00:45');exit}
 if($Action -eq 'stop-sharing'){Stop-Service -Name $configuration.caddyService;(Get-Service -Name $configuration.caddyService).WaitForStatus('Stopped','00:00:45');exit}
 if((Get-Service -Name $configuration.appService).Status -ne 'Stopped'){throw 'Stop application writers before switching'}
 if($Action -eq 'restore-configuration'){

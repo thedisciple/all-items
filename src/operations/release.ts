@@ -20,7 +20,7 @@ export interface ReleaseAdapter{
   backup(data:string):Promise<Backup>;
   restore(backup:Backup):Promise<string>;
   migrate(release:string,data:string):Promise<void>;
-  runtime(previous:string,data:string,sha:string):Promise<string>;
+  runtime(previous:string,data:string,sha:string,options?:{passwordOnly:boolean}):Promise<string>;
   stopApp():Promise<void>;
   switchApp(release:Deployed):Promise<void>;
   startApp():Promise<void>;

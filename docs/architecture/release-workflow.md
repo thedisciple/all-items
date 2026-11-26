@@ -26,6 +26,24 @@ Prepare builds the candidate in a separate release directory, creates and fully 
 
 ## First managed installation: prefer a separate clean beta
 
+On Windows, use `scripts/pilot.ps1 -Action Status -Config <private config>` as the
+day-to-day entry point. `Prepare` selects the current checkout commit by default and
+remembers the newly verified plan. It prepares a password-only runtime and builds two
+independent synthetic acceptance fixtures through Edge on loopback. `Owner` and
+`Preview` use that plan automatically. Create your owner login before starting
+the preview and stop it before activating. Follow the first exposure gate below.
+The example config remains the one-time setup for the existing Windows services.
+
+After explicit approval and the first Funnel/proxy setup, use `Activate
+-ApproveExposure` for the first switch. It starts the configured adapter if stopped
+and closes that adapter again if acceptance fails. For subsequent sessions, use `Start
+-ApproveExposure`, `Status` and `Stop`. Start verifies the managed service
+binding and backend revision before opening a stopped Caddy adapter, then runs
+the HTTPS and two-user checks. Stop closes the adapter. Use `Invite` and
+`Disable` to manage individual password accounts in the verified installation.
+Keep the two synthetic acceptance accounts and their fixture items separate from
+people invited to test.
+
 For an unidentified legacy installation with no tester data requiring transfer, choose **Option B**. Do not mark or migrate its data, copy a fabricated SHA or write managed state on its behalf. These commands operate on fresh generated directories; existing services/runtime and personal data are untouched during preparation:
 
 ```powershell

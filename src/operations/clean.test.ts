@@ -26,3 +26,11 @@ it('restores the exact legacy pointer after failed acceptance, leaves recovery l
   const f=await fixture(true);await expect(activateClean(f.config,f.plan,f.config.installationId,f.adapter)).rejects.toThrow('Acceptance failed');
   expect(f.events).toContain('restore-legacy');expect(f.events).not.toContain('save');expect(f.events).not.toContain('journal:recovered');expect(f.events).not.toContain('journal:clean-complete');expect(f.events.at(-1)).toBe('start');
 });
+it('closes the newly started adapter before restoring the legacy service on failed guided activation',async()=>{
+  const f=await fixture(true);
+  f.adapter.services=async()=>({app:'Stopped',caddy:'Stopped',binding:{release:'legacy',runtime:f.runtime}});
+  f.adapter.startSharing=async()=>{f.events.push('start-sharing');};
+  await expect(activateClean(f.config,f.plan,f.config.installationId,f.adapter,true)).rejects.toThrow('Acceptance failed');
+  expect(f.events.slice(-7)).toEqual(['start','start-sharing','probe','stop-sharing','stop','restore-legacy','journal:clean-failed']);
+  expect(f.saved).toBeNull();
+});

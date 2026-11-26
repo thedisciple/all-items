@@ -20,7 +20,7 @@ export async function loadConfig(file:string){
   return config;
 }
 async function durable(file:string,value:unknown){await mkdir(path.dirname(file),{recursive:true});const temporary=file+'.'+randomUUID(),handle=await open(temporary,'wx',0o600);try{await handle.writeFile(JSON.stringify(value,null,2));await handle.sync();}finally{await handle.close();}await rename(temporary,file);}
-export function windowsAdapter(config:BetaConfig,configFile:string):CleanAdapter{
+export function windowsAdapter(config:BetaConfig,configFile:string):CleanAdapter & {startSharing():Promise<void>}{
   const service=(action:string,extra:string[]=[])=>command('powershell.exe',['-NoProfile','-NonInteractive','-File',path.join(config.repository,'scripts/beta-services.ps1'),'-Action',action,'-ConfigPath',configFile,...extra],config.repository);
   const assertData=async(data:string)=>{await assertSynthetic(data,config.installationId,config.personalDataDirectory,config.repository);};
   return{
@@ -53,11 +53,13 @@ export function windowsAdapter(config:BetaConfig,configFile:string):CleanAdapter
       await assertData(data);await command(process.execPath,['--import','tsx','src/db/migrate.ts'],release,isolatedEnvironment(data,'http://127.0.0.1:3200',path.basename(release)));
       await command(process.execPath,['--import','tsx','src/backup/worker.ts','inspect',data],release);
     },
-    runtime:async(previous,data,sha)=>{
+    runtime:async(previous,data,sha,options)=>{
       await assertData(data);const old=runtimeValues(await readFile(previous,'utf8'));old.ALL_ITEMS_DATA_DIR=data;
+      if(options?.passwordOnly){delete old.ALL_ITEMS_TELEGRAM_CLIENT_ID;delete old.ALL_ITEMS_TELEGRAM_CLIENT_SECRET;}
       const target=path.join(config.releaseRoot,'private',sha+'-'+randomUUID()+'.env');await mkdir(path.dirname(target),{recursive:true});await writeFile(target,Object.entries(old).map(([key,value])=>`${key}=${value}`).join('\n'),{flag:'wx',mode:0o600});return target;
     },
     stopApp:async()=>{await service('stop-app');},startApp:async()=>{await service('start-app');},stopSharing:async()=>{await service('stop-sharing');},
+    startSharing:async()=>{await service('start-sharing');},
     restoreServiceXml:async(file,sha256)=>{if(!within(path.join(config.releaseRoot,'private'),file))throw new Error('Unmanaged recovery pointer');await plainPath(file);await service('restore-configuration',['-RecoveryXml',file,'-RecoveryHash',sha256]);},
     switchApp:async release=>{
       if(!within(config.releaseRoot,release.release)||path.basename(release.release)!==release.sha)throw new Error('Unmanaged release refused');await plainPath(release.release);await assertData(release.data);
